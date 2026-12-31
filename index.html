@@ -97,6 +97,11 @@ footer{margin-top:36px;text-align:center;color:var(--mut);font-size:13px;line-he
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));
   background:#241154;border:1px solid var(--line);color:var(--txt);padding:13px 18px;border-radius:14px;
   font-size:15px;font-weight:700;display:none;z-index:60;max-width:92vw;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.prog{display:none;margin-top:16px}
+.prog .bar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.prog .fill{height:100%;width:5%;border-radius:99px;background:var(--grad);transition:width .6s}
+.prog p{font-size:15px;font-weight:700;margin-top:10px;text-align:center}
+#resultadoBox{display:none;margin-top:16px}
 .shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 </style>
 </head>
@@ -197,8 +202,28 @@ footer{margin-top:36px;text-align:center;color:var(--mut);font-size:13px;line-he
         <div class="v" id="priceVal">—</div>
         <div class="d">Preço estimado pelo tamanho do trecho.<br>É confirmado no pedido, antes de gerar. Sem surpresa.</div>
       </div>
+      <div class="field" id="codigoField" style="display:none">
+        <label class="fl" for="codigoInput">Código de acesso</label>
+        <input type="text" id="codigoInput" placeholder="O código que o Jardel te passou" autocomplete="off" autocapitalize="none">
+        <p class="hint">Sem o código não gera — é ele que libera seu vídeo.</p>
+      </div>
+      <button class="btn" id="gerarBtn" type="button" style="margin-top:16px;display:none">✨ Gerar meu clone agora</button>
       <button class="btn" id="sendBtn" type="button" style="margin-top:16px">📤 Enviar meu pedido</button>
-      <p class="hint" style="text-align:center">Ao enviar, abre o compartilhamento do seu celular com a foto, o vídeo e o resumo do pedido. É só escolher pra quem mandar.</p>
+      <p class="hint" id="sendHint" style="text-align:center">Ao enviar, abre o compartilhamento do seu celular com a foto, o vídeo e o resumo do pedido. É só escolher pra quem mandar.</p>
+      <div class="prog" id="progBox">
+        <div class="bar"><div class="fill" id="progFill"></div></div>
+        <p id="progTxt">Preparando…</p>
+        <p class="hint" style="text-align:center">Pode levar alguns minutos na fila. Não feche esta tela.</p>
+      </div>
+      <div id="resultadoBox">
+        <label class="fl">🎉 Seu clone ficou pronto!</label>
+        <video class="preview" id="resultadoVideo" controls playsinline style="display:block"></video>
+        <div class="row">
+          <button class="btn" id="baixarBtn" type="button" style="font-size:16px;padding:14px">⬇️ Baixar vídeo</button>
+          <button class="btn ghost" id="compartilharBtn" type="button">Compartilhar</button>
+        </div>
+        <p class="hint">Baixe agora: o link do vídeo pronto vale por pouco tempo.</p>
+      </div>
       <div class="ok" id="sendOk"></div>
     </div>
   </section>
@@ -225,7 +250,7 @@ footer{margin-top:36px;text-align:center;color:var(--mut);font-size:13px;line-he
 
   <footer>
     <p>Uso responsável: envie só foto de quem autorizou aparecer no vídeo.<br>O resultado é um vídeo gerado com inteligência artificial.</p>
-    <p style="margin-top:10px">Ju Clone by Jardel · <span id="verLabel">juclone-1</span></p>
+    <p style="margin-top:10px">Ju Clone by Jardel · <span id="verLabel">juclone-2</span></p>
   </footer>
 </div>
 
@@ -244,8 +269,8 @@ footer{margin-top:36px;text-align:center;color:var(--mut);font-size:13px;line-he
    API_BASE: endereço do servidor que vai gerar o vídeo dentro do app.
    Fica vazio de propósito: a chave da IA nunca pode ir no site público.
    Quando o backend existir, preencha aqui e ligue o envio direto. */
-const API_BASE = "";
-const APP_VERSION = "juclone-1";
+const API_BASE = "https://ju-clone-d1d6.jardelpraieiro-ai.workers.dev";
+const APP_VERSION = "juclone-2";
 const PRECO = {
   remake: { porSegundo: 2.50, minimo: 19.90 },  // custo real do motor: US$ 0,05/s
   mix:    { porSegundo: 1.50, minimo: 14.90 }   // custo real do motor: US$ 0,01/s
@@ -389,6 +414,143 @@ $("sendBtn").addEventListener("click", async ()=>{
 });
 function mostrarOk(msg){ const o=$("sendOk"); o.textContent=msg; o.style.display="block";
   o.scrollIntoView({behavior:"smooth",block:"center"}); }
+
+/* ---------- Gerar dentro do app (quando o servidor estiver ligado) ---------- */
+const GERAR_NO_APP = !!API_BASE;
+let resultadoUrl = null, gerando = false;
+if(GERAR_NO_APP){
+  $("codigoField").style.display="block";
+  $("gerarBtn").style.display="block";
+  $("sendBtn").classList.add("ghost");
+  $("sendBtn").textContent="📤 Prefiro enviar o pedido manual";
+  $("sendHint").textContent="Gerando aqui, o vídeo sai neste celular. O pedido manual continua valendo para vídeos maiores que 10 segundos.";
+  try{ $("codigoInput").value = localStorage.getItem("juclone-codigo") || ""; }catch(e){}
+}
+function progresso(pct, txt){
+  $("progBox").style.display="block";
+  $("progFill").style.width = pct + "%";
+  $("progTxt").textContent = txt;
+}
+function validarBasico(){
+  if(!fotoFile){ toast("Falta escolher a foto 📸"); $("cardFoto").scrollIntoView({behavior:"smooth"}); return false; }
+  if(!videoFile){ toast("Falta escolher o vídeo 🎬"); $("cardVideo").scrollIntoView({behavior:"smooth"}); return false; }
+  return true;
+}
+/* Corta o trecho no proprio navegador gravando o video escolhido.
+   Se o trecho for o video inteiro, envia o arquivo original. */
+async function cortarTrecho(){
+  const {ini,fim,dur} = trecho();
+  if(ini <= 0.05 && fim >= videoDur - 0.05) return videoFile;
+  const v = document.createElement("video");
+  v.src = URL.createObjectURL(videoFile);
+  v.playsInline = true; v.muted = false; v.volume = 0;
+  await new Promise((ok,falha)=>{ v.onloadedmetadata=ok; v.onerror=falha; });
+  const captura = v.captureStream || v.mozCaptureStream;
+  if(!captura || !window.MediaRecorder) throw new Error("sem-corte");
+  v.currentTime = ini;
+  await new Promise(ok=>{ v.onseeked=ok; setTimeout(ok,1500); });
+  const tipos = ["video/mp4","video/webm;codecs=vp9,opus","video/webm"];
+  const tipo = tipos.find(t=>{ try{return MediaRecorder.isTypeSupported(t);}catch(e){return false;} }) || "";
+  const gravador = new MediaRecorder(captura.call(v), tipo?{mimeType:tipo,videoBitsPerSecond:6000000}:undefined);
+  const pedacos = [];
+  gravador.ondataavailable = e=>{ if(e.data && e.data.size) pedacos.push(e.data); };
+  const fimGravacao = new Promise(ok=>{ gravador.onstop=ok; });
+  gravador.start(250);
+  await v.play();
+  await new Promise(ok=>{
+    const vigia = setInterval(()=>{
+      if(v.currentTime >= fim || v.ended){ clearInterval(vigia); ok(); }
+    },120);
+    setTimeout(()=>{ clearInterval(vigia); ok(); }, (dur+3)*1000);
+  });
+  v.pause(); gravador.stop(); await fimGravacao;
+  URL.revokeObjectURL(v.src);
+  const ext = (tipo||"video/webm").includes("mp4") ? "mp4" : "webm";
+  return new File(pedacos, "trecho."+ext, {type: tipo||"video/webm"});
+}
+$("gerarBtn").addEventListener("click", async ()=>{
+  if(gerando || !validarBasico()) return;
+  const codigo = $("codigoInput").value.trim();
+  if(!codigo){ toast("Digite o código de acesso 🔑"); $("codigoInput").focus(); return; }
+  const {dur} = trecho();
+  if(dur > 10){ toast("Para gerar aqui, o trecho pode ter até 10 segundos ⏱️ Ajuste acima ou envie o pedido manual.");
+    $("trimBox").scrollIntoView({behavior:"smooth"}); return; }
+  if(modo==="remake" && !$("quemInput").value.trim()){
+    toast("Conta quem sai do vídeo pra você entrar 🎬"); $("quemInput").focus(); return; }
+  gerando = true;
+  $("gerarBtn").disabled = true; $("resultadoBox").style.display="none";
+  try{
+    try{ localStorage.setItem("juclone-codigo", codigo); }catch(e){}
+    progresso(8, "✂️ Cortando o trecho escolhido…");
+    let trechoFile;
+    try{ trechoFile = await cortarTrecho(); }
+    catch(e){ throw new Error("Seu navegador não conseguiu cortar o trecho. Use um vídeo já cortado de até 10 segundos, ou envie o pedido manual."); }
+    progresso(18, "📤 Enviando foto e vídeo…");
+    const form = new FormData();
+    form.append("foto", fotoFile);
+    form.append("video", trechoFile);
+    form.append("modo", modo);
+    form.append("quem_sai", $("quemInput").value.trim());
+    form.append("observacoes", $("obsInput").value.trim());
+    form.append("duracao", dur.toFixed(1));
+    form.append("codigo", codigo);
+    const r = await fetch(API_BASE.replace(/\/$/,"") + "/gerar", {method:"POST", body:form});
+    const dados = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(dados.erro || "Não consegui iniciar a geração. Tente de novo.");
+    progresso(25, "⏳ Na fila da geração…");
+    const inicio = Date.now();
+    while(Date.now() - inicio < 40*60*1000){
+      await new Promise(ok=>setTimeout(ok,8000));
+      const s = await fetch(API_BASE.replace(/\/$/,"") + "/status?id=" +
+        encodeURIComponent(dados.id) + "&codigo=" + encodeURIComponent(codigo));
+      const st = await s.json().catch(()=>({}));
+      if(!s.ok) throw new Error(st.erro || "Perdi o andamento da geração. Tente de novo.");
+      if(st.status === "ready" && st.video_url){
+        resultadoUrl = st.video_url;
+        progresso(100, "🎉 Pronto!");
+        $("resultadoVideo").src = resultadoUrl;
+        $("resultadoBox").style.display = "block";
+        $("resultadoBox").scrollIntoView({behavior:"smooth"});
+        setTimeout(()=>$("progBox").style.display="none", 2500);
+        return;
+      }
+      if(st.status === "failed" || st.status === "cancelled")
+        throw new Error("A geração falhou e nenhum crédito foi gasto. Tente com outra foto ou vídeo.");
+      const fila = st.queue_position;
+      progresso(fila ? 35 : 65, fila
+        ? "⏳ Na fila: posição " + fila + "…"
+        : "✨ Gerando seu clone…");
+    }
+    throw new Error("Demorou demais e eu parei de esperar aqui. Avise o Jardel com o horário do pedido.");
+  }catch(err){
+    $("progBox").style.display="none";
+    toast(err.message || "Algo deu errado. Tente de novo.");
+  }finally{
+    gerando = false; $("gerarBtn").disabled = false;
+  }
+});
+$("baixarBtn").addEventListener("click", async ()=>{
+  if(!resultadoUrl) return;
+  try{
+    const blob = await (await fetch(resultadoUrl)).blob();
+    baixar("meu-clone-juclone.mp4", blob);
+  }catch(e){ window.open(resultadoUrl, "_blank"); }
+});
+$("compartilharBtn").addEventListener("click", async ()=>{
+  if(!resultadoUrl) return;
+  try{
+    const blob = await (await fetch(resultadoUrl)).blob();
+    const arquivo = new File([blob], "meu-clone-juclone.mp4", {type:"video/mp4"});
+    if(navigator.canShare && navigator.canShare({files:[arquivo]})){
+      await navigator.share({title:"Meu clone — Ju Clone by Jardel", files:[arquivo]});
+      return;
+    }
+    throw new Error("sem-share");
+  }catch(err){
+    if(err && err.name==="AbortError") return;
+    toast("Não deu pra compartilhar direto aqui. Baixe o vídeo e envie da galeria 📎");
+  }
+});
 
 /* ---------- Tirar o áudio (MP3) do trecho ---------- */
 $("mp3Btn").addEventListener("click", async ()=>{

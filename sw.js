@@ -1,5 +1,5 @@
-/* Ju Clone by Jardel — service worker juclone-1 */
-const VERSION = "juclone-1";
+/* Ju Clone by Jardel — service worker juclone-2 */
+const VERSION = "juclone-2";
 const CACHE = "juclone-" + VERSION;
 const SHELL = [
   "./",
