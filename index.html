@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ju Clone by Jardel — Você dançando no vídeo</title>
+<meta name="description" content="Envie sua foto e o vídeo da dança. A gente gera com IA e devolve o vídeo pronto, com você no lugar de quem dança.">
+<meta name="theme-color" content="#0b0620">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ju Clone">
+<style>
+:root{
+  --navy:#0b0620; --navy2:#150a38; --card:rgba(255,255,255,.07); --line:rgba(255,255,255,.14);
+  --txt:#f5f2ff; --mut:#bdb3e8; --vio:#7c3aed; --pink:#ec1e79; --org:#ff7a18;
+  --grad:linear-gradient(92deg,var(--vio),var(--pink) 55%,var(--org));
+  --r:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:
+  radial-gradient(900px 500px at 85% -5%,rgba(236,30,121,.35),transparent 60%),
+  radial-gradient(800px 500px at -10% 25%,rgba(124,58,237,.4),transparent 60%),
+  linear-gradient(180deg,var(--navy),var(--navy2) 60%,var(--navy));
+  color:var(--txt);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+.hero{position:relative;margin:0 -16px;border-radius:0 0 28px 28px;overflow:hidden}
+.hero img{width:100%;height:min(62vh,520px);object-fit:cover;object-position:center 22%;display:block}
+.hero .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,6,32,.05) 40%,rgba(11,6,32,.92) 88%)}
+.hero .cap{position:absolute;left:20px;right:20px;bottom:18px}
+.logo{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:clamp(34px,9vw,46px);line-height:1.05;font-weight:900;margin:6px 0 8px}
+h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#e7e1ff;font-size:16px;line-height:1.45}
+.btn{display:block;width:100%;border:0;cursor:pointer;text-align:center;text-decoration:none;
+  font:inherit;font-weight:800;font-size:18px;color:#fff;background:var(--grad);
+  padding:17px 20px;border-radius:16px;box-shadow:0 10px 28px rgba(236,30,121,.4);transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);box-shadow:none;font-size:16px;padding:14px}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.hero .btn{margin-top:16px}
+section{margin-top:30px}
+h2{font-size:23px;font-weight:900;margin-bottom:6px}
+.lead{color:var(--mut);font-size:15px;line-height:1.5;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(8px)}
+.step{display:flex;gap:14px;align-items:flex-start}
+.step .n{flex:0 0 38px;height:38px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:900;font-size:17px}
+.step h3{font-size:17px;margin-bottom:3px}
+.step p{color:var(--mut);font-size:14.5px;line-height:1.5}
+.steps{display:grid;gap:12px}
+label.fl{display:block;font-weight:800;font-size:15px;margin:0 0 8px}
+.hint{color:var(--mut);font-size:13.5px;line-height:1.5;margin-top:8px}
+.pick{display:grid;place-items:center;gap:6px;border:2px dashed rgba(255,255,255,.3);border-radius:16px;
+  padding:26px 16px;text-align:center;cursor:pointer;background:rgba(255,255,255,.03)}
+.pick .big{font-size:34px;line-height:1}
+.pick b{font-size:16px}.pick span{color:var(--mut);font-size:13.5px}
+input[type=file]{display:none}
+.preview{width:100%;border-radius:16px;display:none;max-height:420px;object-fit:contain;background:#000}
+video.preview{max-height:480px}
+.row{display:flex;gap:10px;margin-top:12px}.row .btn{flex:1}
+.warn{display:none;background:rgba(255,122,24,.16);border:1px solid rgba(255,122,24,.55);
+  color:#ffd9bd;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-top:12px}
+.ok{display:none;background:rgba(52,211,153,.15);border:1px solid rgba(52,211,153,.5);
+  color:#c9f7e3;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-top:12px}
+.trim{display:none;margin-top:16px}
+.trim .vals{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:4px}
+.trim .vals b{color:var(--txt)}
+input[type=range]{width:100%;accent-color:var(--pink);height:34px}
+.modes{display:grid;gap:12px}
+.mode{border:2px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;background:rgba(255,255,255,.03)}
+.mode.sel{border-color:var(--pink);background:rgba(236,30,121,.12)}
+.mode h3{font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.mode h3 .tag{font-size:12px;font-weight:800;background:var(--grad);padding:4px 10px;border-radius:99px}
+.mode p{color:var(--mut);font-size:14.5px;line-height:1.5;margin-top:5px}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--txt);
+  background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:14px;outline:none}
+input[type=text]:focus,textarea:focus{border-color:var(--pink)}
+textarea{resize:vertical;min-height:74px}
+.field{margin-top:16px}
+.price{text-align:center;padding:6px 0 2px}
+.price .v{font-size:42px;font-weight:900;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.price .d{color:var(--mut);font-size:14px;line-height:1.5;margin-top:4px}
+ul.tips{list-style:none;display:grid;gap:10px}
+ul.tips li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:15px;line-height:1.5}
+ul.tips li b{color:#ffb3d1}
+.small{font-size:13px;color:var(--mut);line-height:1.6}
+footer{margin-top:36px;text-align:center;color:var(--mut);font-size:13px;line-height:1.7}
+#updateBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;
+  background:#1d0f47;border:1px solid var(--pink);border-radius:16px;padding:14px;display:none;
+  box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#updateBar p{font-weight:700;font-size:15px;margin-bottom:10px}
+#updateBar .row{margin:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));
+  background:#241154;border:1px solid var(--line);color:var(--txt);padding:13px 18px;border-radius:14px;
+  font-size:15px;font-weight:700;display:none;z-index:60;max-width:92vw;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <img src="assets/hero.jpg" alt="Casal dançando com luzes neon violeta, rosa e laranja" fetchpriority="high">
+    <div class="veil"></div>
+    <div class="cap">
+      <div class="logo">Ju Clone by Jardel</div>
+      <h1>Você <span class="g">dançando</span> no vídeo</h1>
+      <p class="sub">Envie sua foto e o vídeo da dança. A gente gera com inteligência artificial e devolve o vídeo pronto — com você no lugar de quem dança.</p>
+      <a class="btn" href="#criar">Criar meu clone</a>
+    </div>
+  </header>
+
+  <section aria-label="Como funciona">
+    <h2>Como funciona</h2>
+    <p class="lead">Sem complicação, em 3 passos:</p>
+    <div class="steps">
+      <div class="card step"><div class="n">1</div><div><h3>Envie foto + vídeo</h3><p>Uma foto sua bem nítida e o vídeo da dança que você quer copiar.</p></div></div>
+      <div class="card step"><div class="n">2</div><div><h3>A gente gera pra você</h3><p>Você envia o pedido pelo celular e a gente produz o clone com IA. Não é instantâneo: é feito com capricho, um por um.</p></div></div>
+      <div class="card step"><div class="n">3</div><div><h3>Receba o vídeo pronto</h3><p>Devolvemos o vídeo final pra você postar onde quiser.</p></div></div>
+    </div>
+  </section>
+
+  <section id="criar" aria-label="Criar meu clone">
+    <h2>Monte seu pedido</h2>
+    <p class="lead">Preencha aqui e toque em enviar no final. O preço é estimado e confirmado no pedido, antes de gerar.</p>
+
+    <div class="card" id="cardFoto">
+      <label class="fl">Passo 1 — Foto da pessoa</label>
+      <label class="pick" for="fotoInput" id="fotoPick">
+        <span class="big">📸</span><b>Escolher a foto</b>
+        <span>Foto de corpo inteiro, bem nítida, de frente pra câmera</span>
+      </label>
+      <input type="file" id="fotoInput" accept="image/*">
+      <img class="preview" id="fotoPrev" alt="Prévia da foto escolhida">
+      <div class="row" id="fotoRow" style="display:none">
+        <label class="btn ghost" for="fotoInput" style="cursor:pointer">Trocar foto</label>
+      </div>
+      <p class="hint">💡 Quanto mais nítida a foto e mais o corpo inteiro aparecer, mais parecido fica o clone. Evite foto de longe, escura ou com óculos de sol.</p>
+    </div>
+
+    <div class="card" id="cardVideo" style="margin-top:14px">
+      <label class="fl">Passo 2 — Vídeo da dança</label>
+      <label class="pick" for="videoInput" id="videoPick">
+        <span class="big">🎬</span><b>Escolher o vídeo</b>
+        <span>O vídeo com a coreografia que você quer copiar</span>
+      </label>
+      <input type="file" id="videoInput" accept="video/*">
+      <video class="preview" id="videoPrev" controls playsinline preload="metadata"></video>
+      <div class="row" id="videoRow" style="display:none">
+        <label class="btn ghost" for="videoInput" style="cursor:pointer">Trocar vídeo</label>
+        <button class="btn ghost" id="mp3Btn" type="button">🎵 Tirar o áudio (MP3)</button>
+      </div>
+      <div class="warn" id="videoWarn"></div>
+      <div class="ok" id="mp3Ok"></div>
+      <div class="trim" id="trimBox">
+        <label class="fl">Trecho que vai virar clone</label>
+        <div class="vals"><span>Começa em <b id="iniVal">0,0s</b></span><span>Termina em <b id="fimVal">0,0s</b></span></div>
+        <input type="range" id="iniRange" min="0" max="10" step="0.1" value="0" aria-label="Início do trecho em segundos">
+        <input type="range" id="fimRange" min="0" max="10" step="0.1" value="10" aria-label="Fim do trecho em segundos">
+        <p class="hint">Duração escolhida: <b id="durVal" style="color:var(--txt)">—</b>. Trecho de 8 a 16 segundos fica melhor e mais barato.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <label class="fl">Passo 3 — Como você quer entrar?</label>
+      <div class="modes">
+        <div class="mode sel" id="modeRemake" role="radio" aria-checked="true" tabindex="0">
+          <h3>Entrar no vídeo <span class="tag">mais pedido</span></h3>
+          <p>Você troca uma pessoa do vídeo e o resto continua igual: mesmo cenário, mesmo parceiro ou parceira, mesma coreografia.</p>
+        </div>
+        <div class="mode" id="modeMix" role="radio" aria-checked="false" tabindex="0">
+          <h3>Dançar igual</h3>
+          <p>Sua foto passa a fazer a coreografia do vídeo, dançando os mesmos passos.</p>
+        </div>
+      </div>
+      <div class="field" id="quemField">
+        <label class="fl" for="quemInput">Quem sai do vídeo pra você entrar?</label>
+        <input type="text" id="quemInput" placeholder="Ex.: a mulher de blusa vermelha, do lado esquerdo" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="fl" for="nomeInput">Seu nome (pra gente saber de quem é o pedido)</label>
+        <input type="text" id="nomeInput" placeholder="Ex.: Maria" autocomplete="name">
+      </div>
+      <div class="field">
+        <label class="fl" for="obsInput">Observações (opcional)</label>
+        <textarea id="obsInput" placeholder="Ex.: manter minha roupa da foto, deixar o rosto bem parecido…"></textarea>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="price">
+        <div class="d" id="priceDetail">Escolha o vídeo pra ver o preço estimado</div>
+        <div class="v" id="priceVal">—</div>
+        <div class="d">Preço estimado pelo tamanho do trecho.<br>É confirmado no pedido, antes de gerar. Sem surpresa.</div>
+      </div>
+      <button class="btn" id="sendBtn" type="button" style="margin-top:16px">📤 Enviar meu pedido</button>
+      <p class="hint" style="text-align:center">Ao enviar, abre o compartilhamento do seu celular com a foto, o vídeo e o resumo do pedido. É só escolher pra quem mandar.</p>
+      <div class="ok" id="sendOk"></div>
+    </div>
+  </section>
+
+  <section aria-label="Dicas">
+    <h2>Dicas pra ficar perfeito</h2>
+    <p class="lead">Quem segue isso aqui recebe o clone mais parecido:</p>
+    <ul class="tips">
+      <li>📸 <b>Foto nítida de corpo inteiro</b>, de frente, com boa luz. Rosto bem visível.</li>
+      <li>🎬 <b>Vídeo com uma pessoa em destaque</b> dançando, sem muita gente passando na frente.</li>
+      <li>⏱️ <b>Trecho de 8 a 16 segundos</b> — a parte mais animada da dança. Mais longo custa mais e pode perder qualidade.</li>
+      <li>👕 Roupa da foto diferente do fundo ajuda a IA a recortar você certinho.</li>
+    </ul>
+  </section>
+
+  <section aria-label="Instalar">
+    <div class="card">
+      <h3 style="font-size:17px;margin-bottom:6px">📱 Deixe o Ju Clone no seu celular</h3>
+      <p class="small">Instale como aplicativo pra abrir com um toque, direto da tela inicial.</p>
+      <button class="btn ghost" id="installBtn" type="button" style="margin-top:12px;display:none">Instalar o app</button>
+      <p class="hint" id="installHint">No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”. No Android: menu do navegador → “Instalar app”.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Uso responsável: envie só foto de quem autorizou aparecer no vídeo.<br>O resultado é um vídeo gerado com inteligência artificial.</p>
+    <p style="margin-top:10px">Ju Clone by Jardel · <span id="verLabel">juclone-1</span></p>
+  </footer>
+</div>
+
+<div id="updateBar" role="alert">
+  <p>Nova versão do Ju Clone disponível ✨</p>
+  <div class="row">
+    <button class="btn" id="updateNow" type="button" style="font-size:16px;padding:13px">Atualizar agora</button>
+    <button class="btn ghost" id="updateLater" type="button">Depois</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ===== Configuração (edite aqui) =====
+   API_BASE: endereço do servidor que vai gerar o vídeo dentro do app.
+   Fica vazio de propósito: a chave da IA nunca pode ir no site público.
+   Quando o backend existir, preencha aqui e ligue o envio direto. */
+const API_BASE = "";
+const APP_VERSION = "juclone-1";
+const PRECO = {
+  remake: { porSegundo: 2.50, minimo: 19.90 },  // custo real do motor: US$ 0,05/s
+  mix:    { porSegundo: 1.50, minimo: 14.90 }   // custo real do motor: US$ 0,01/s
+};
+const $ = id => document.getElementById(id);
+const fmtBRL = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const fmtS = v => v.toFixed(1).replace(".",",") + "s";
+let fotoFile=null, videoFile=null, videoDur=0, modo="remake";
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.style.display="block";
+  clearTimeout(toastT); toastT=setTimeout(()=>t.style.display="none",4200); }
+
+/* ---------- Foto ---------- */
+$("fotoInput").addEventListener("change", e=>{
+  const f=e.target.files[0]; if(!f) return;
+  fotoFile=f;
+  const img=$("fotoPrev"); img.src=URL.createObjectURL(f); img.style.display="block";
+  $("fotoPick").style.display="none"; $("fotoRow").style.display="flex";
+  toast("Foto escolhida ✅");
+});
+
+/* ---------- Vídeo + trecho ---------- */
+$("videoInput").addEventListener("change", e=>{
+  const f=e.target.files[0]; if(!f) return;
+  videoFile=f;
+  const v=$("videoPrev"); v.src=URL.createObjectURL(f); v.style.display="block";
+  $("videoPick").style.display="none"; $("videoRow").style.display="flex";
+  $("mp3Ok").style.display="none";
+  v.onloadedmetadata=()=>{
+    videoDur=isFinite(v.duration)?v.duration:0;
+    const ini=$("iniRange"), fim=$("fimRange");
+    ini.max=fim.max=videoDur.toFixed(1);
+    ini.value=0; fim.value=Math.min(videoDur,16).toFixed(1);
+    $("trimBox").style.display="block";
+    const w=$("videoWarn");
+    if(videoDur>16){ w.style.display="block";
+      w.textContent="⚠️ Seu vídeo tem "+fmtS(videoDur)+". Pra ficar melhor e mais barato, escolha um trecho de até 16 segundos abaixo — já deixei os primeiros 16s marcados.";
+    } else if(videoDur>0 && videoDur<4){ w.style.display="block";
+      w.textContent="⚠️ Vídeo bem curtinho ("+fmtS(videoDur)+"). Funciona, mas um trecho de 8s ou mais mostra melhor a dança.";
+    } else w.style.display="none";
+    atualizarPreco();
+  };
+});
+function trecho(){
+  let ini=parseFloat($("iniRange").value)||0, fim=parseFloat($("fimRange").value)||0;
+  if(fim<ini+1){ fim=Math.min(videoDur,ini+1); }
+  return {ini,fim,dur:Math.max(0,fim-ini)};
+}
+["iniRange","fimRange"].forEach(id=>$(id).addEventListener("input",()=>{
+  let ini=parseFloat($("iniRange").value), fim=parseFloat($("fimRange").value);
+  if(id==="iniRange" && fim<ini+1) $("fimRange").value=Math.min(videoDur,ini+1);
+  if(id==="fimRange" && fim<ini+1) $("iniRange").value=Math.max(0,fim-1);
+  atualizarPreco();
+}));
+
+/* ---------- Modo ---------- */
+function setModo(m){
+  modo=m;
+  $("modeRemake").classList.toggle("sel",m==="remake");
+  $("modeMix").classList.toggle("sel",m==="mix");
+  $("modeRemake").setAttribute("aria-checked",m==="remake");
+  $("modeMix").setAttribute("aria-checked",m==="mix");
+  $("quemField").style.display = m==="remake" ? "block" : "none";
+  atualizarPreco(); salvarCampos();
+}
+$("modeRemake").addEventListener("click",()=>setModo("remake"));
+$("modeMix").addEventListener("click",()=>setModo("mix"));
+
+/* ---------- Preço ---------- */
+function precoAtual(){
+  const {dur}=trecho(); if(!videoFile||dur<=0) return null;
+  const p=PRECO[modo];
+  return {dur, valor:Math.max(p.minimo, p.porSegundo*dur)};
+}
+function atualizarPreco(){
+  const {ini,fim,dur}=trecho();
+  $("iniVal").textContent=fmtS(ini); $("fimVal").textContent=fmtS(fim);
+  $("durVal").textContent=videoFile?fmtS(dur):"—";
+  const pr=precoAtual();
+  if(!pr){ $("priceVal").textContent="—";
+    $("priceDetail").textContent="Escolha o vídeo pra ver o preço estimado"; return; }
+  $("priceVal").textContent=fmtBRL(pr.valor);
+  $("priceDetail").textContent=(modo==="remake"?"Entrar no vídeo":"Dançar igual")+
+    " · trecho de "+fmtS(pr.dur);
+}
+
+/* ---------- Campos salvos no aparelho ---------- */
+function salvarCampos(){
+  try{ localStorage.setItem("juclone-campos",JSON.stringify({
+    modo, quem:$("quemInput").value, nome:$("nomeInput").value, obs:$("obsInput").value})); }catch(e){}
+}
+["quemInput","nomeInput","obsInput"].forEach(id=>$(id).addEventListener("input",salvarCampos));
+try{ const s=JSON.parse(localStorage.getItem("juclone-campos")||"null");
+  if(s){ $("quemInput").value=s.quem||""; $("nomeInput").value=s.nome||"";
+    $("obsInput").value=s.obs||""; if(s.modo) setModo(s.modo); } }catch(e){}
+
+/* ---------- Enviar pedido ---------- */
+function resumoPedido(){
+  const {ini,fim,dur}=trecho(); const pr=precoAtual();
+  const linhas=["🎬 PEDIDO — Ju Clone by Jardel",""];
+  if($("nomeInput").value.trim()) linhas.push("Nome: "+$("nomeInput").value.trim());
+  linhas.push("Modo: "+(modo==="remake"?"Entrar no vídeo (trocar uma pessoa, manter cena e parceiro)":"Dançar igual (minha foto faz a coreografia)"));
+  linhas.push("Vídeo: "+(videoFile?videoFile.name:"—")+" ("+fmtS(videoDur)+")");
+  linhas.push("Trecho escolhido: de "+fmtS(ini)+" até "+fmtS(fim)+" ("+fmtS(dur)+")");
+  if(modo==="remake") linhas.push("Quem sai do vídeo: "+($("quemInput").value.trim()||"(não informado)"));
+  if($("obsInput").value.trim()) linhas.push("Observações: "+$("obsInput").value.trim());
+  linhas.push("Preço estimado: "+(pr?fmtBRL(pr.valor):"—")+" (confirmar no pedido)");
+  linhas.push("","Foto e vídeo vão anexados nesta mensagem. 👍");
+  return linhas.join("\n");
+}
+function baixar(nome, blob){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$("sendBtn").addEventListener("click", async ()=>{
+  if(!fotoFile){ toast("Falta escolher a foto 📸"); $("cardFoto").scrollIntoView({behavior:"smooth"});
+    $("cardFoto").classList.add("shake"); setTimeout(()=>$("cardFoto").classList.remove("shake"),450); return; }
+  if(!videoFile){ toast("Falta escolher o vídeo 🎬"); $("cardVideo").scrollIntoView({behavior:"smooth"});
+    $("cardVideo").classList.add("shake"); setTimeout(()=>$("cardVideo").classList.remove("shake"),450); return; }
+  const texto=resumoPedido();
+  const arquivos=[fotoFile,videoFile];
+  try{
+    if(navigator.canShare && navigator.canShare({files:arquivos})){
+      await navigator.share({title:"Pedido Ju Clone", text:texto, files:arquivos});
+      mostrarOk("Pedido compartilhado! 🎉 Assim que a gente confirmar o preço e gerar, devolvemos seu vídeo pronto.");
+      return;
+    }
+    if(navigator.share){
+      await navigator.share({title:"Pedido Ju Clone", text:texto});
+      baixar("pedido-ju-clone.txt", new Blob([texto],{type:"text/plain;charset=utf-8"}));
+      mostrarOk("Compartilhei o resumo e baixei o arquivo do pedido. ⚠️ Seu celular não anexou a foto e o vídeo automaticamente: envie os dois arquivos junto, na mesma conversa.");
+      return;
+    }
+    throw new Error("sem-share");
+  }catch(err){
+    if(err && err.name==="AbortError") return; // pessoa desistiu de compartilhar
+    baixar("pedido-ju-clone.txt", new Blob([texto],{type:"text/plain;charset=utf-8"}));
+    mostrarOk("Baixei o resumo do pedido (pedido-ju-clone.txt). 📎 Envie esse arquivo junto com a foto e o vídeo pra gente, na mesma conversa.");
+  }
+});
+function mostrarOk(msg){ const o=$("sendOk"); o.textContent=msg; o.style.display="block";
+  o.scrollIntoView({behavior:"smooth",block:"center"}); }
+
+/* ---------- Tirar o áudio (MP3) do trecho ---------- */
+$("mp3Btn").addEventListener("click", async ()=>{
+  if(!videoFile){ toast("Escolha o vídeo primeiro 🎬"); return; }
+  const btn=$("mp3Btn"); btn.disabled=true; btn.textContent="⏳ Tirando o áudio…";
+  try{
+    const buf=await videoFile.arrayBuffer();
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) throw new Error("sem-webaudio");
+    const ctx=new AC();
+    const audio=await ctx.decodeAudioData(buf);
+    const {ini,fim}=trecho();
+    const sr=audio.sampleRate, ch=Math.min(2,audio.numberOfChannels);
+    const a=Math.floor(ini*sr), b=Math.min(audio.length,Math.floor(fim*sr));
+    const canais=[]; for(let c=0;c<ch;c++) canais.push(audio.getChannelData(c).subarray(a,b));
+    let blob=null, nome="audio-do-trecho.mp3", aviso="";
+    try{ blob=await codificarMP3(canais,sr); }
+    catch(e){ blob=codificarWAV(canais,sr); nome="audio-do-trecho.wav";
+      aviso=" Seu navegador não deixou gerar MP3, então baixei em WAV (toca em qualquer lugar)."; }
+    baixar(nome,blob);
+    const o=$("mp3Ok"); o.style.display="block";
+    o.textContent="✅ Áudio do trecho baixado ("+nome+")."+aviso;
+    ctx.close();
+  }catch(err){
+    toast("Não consegui tirar o áudio desse vídeo neste navegador 😕 Tente com outro vídeo ou outro navegador.");
+  }finally{ btn.disabled=false; btn.textContent="🎵 Tirar o áudio (MP3)"; }
+});
+async function codificarMP3(canais,sr){
+  if(!window.lamejs){
+    await new Promise((ok,falha)=>{
+      const s=document.createElement("script");
+      s.src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+      s.onload=ok; s.onerror=falha; document.head.appendChild(s);
+    });
+  }
+  const enc=new lamejs.Mp3Encoder(canais.length,sr,128);
+  const partes=[], N=1152, total=canais[0].length;
+  const conv=f=>{ const o=new Int16Array(f.length);
+    for(let i=0;i<f.length;i++){ const v=Math.max(-1,Math.min(1,f[i])); o[i]=v<0?v*32768:v*32767; } return o; };
+  const L=conv(canais[0]), R=canais.length>1?conv(canais[1]):null;
+  for(let i=0;i<total;i+=N){
+    const l=L.subarray(i,i+N), r=R?R.subarray(i,i+N):null;
+    const d=r?enc.encodeBuffer(l,r):enc.encodeBuffer(l);
+    if(d.length) partes.push(new Uint8Array(d));
+  }
+  const fim=enc.flush(); if(fim.length) partes.push(new Uint8Array(fim));
+  return new Blob(partes,{type:"audio/mpeg"});
+}
+function codificarWAV(canais,sr){
+  const ch=canais.length, n=canais[0].length, bytes=44+n*ch*2;
+  const buf=new ArrayBuffer(bytes), v=new DataView(buf);
+  const txt=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  txt(0,"RIFF"); v.setUint32(4,bytes-8,true); txt(8,"WAVEfmt ");
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*ch*2,true);
+  v.setUint16(32,ch*2,true); v.setUint16(34,16,true); txt(36,"data");
+  v.setUint32(40,n*ch*2,true);
+  let o=44;
+  for(let i=0;i<n;i++) for(let c=0;c<ch;c++){
+    const s=Math.max(-1,Math.min(1,canais[c][i]));
+    v.setInt16(o,s<0?s*32768:s*32767,true); o+=2;
+  }
+  return new Blob([buf],{type:"audio/wav"});
+}
+
+/* ---------- Instalar ---------- */
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault(); installEvt=e;
+  $("installBtn").style.display="block"; $("installHint").style.display="none";
+});
+$("installBtn").addEventListener("click",async()=>{
+  if(!installEvt) return; installEvt.prompt();
+  await installEvt.userChoice; installEvt=null; $("installBtn").style.display="none";
+});
+
+/* ---------- Service worker + atualização ---------- */
+let swReg=null;
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").then(reg=>{
+    swReg=reg;
+    reg.addEventListener("updatefound",()=>{
+      const novo=reg.installing; if(!novo) return;
+      novo.addEventListener("statechange",()=>{
+        if(novo.state==="installed" && navigator.serviceWorker.controller) mostrarUpdate();
+      });
+    });
+  }).catch(()=>{});
+}
+function mostrarUpdate(){ $("updateBar").style.display="block"; }
+$("updateLater").addEventListener("click",()=>$("updateBar").style.display="none");
+$("updateNow").addEventListener("click",async()=>{
+  try{ if(swReg){ await swReg.update();
+    if(swReg.waiting) swReg.waiting.postMessage("SKIP_WAITING"); } }catch(e){}
+  setTimeout(()=>location.reload(),350);
+});
+async function checarVersao(){
+  try{
+    const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok) return; const j=await r.json();
+    if(j.version && j.version!==APP_VERSION) mostrarUpdate();
+  }catch(e){}
+}
+checarVersao();
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checarVersao(); });
+atualizarPreco();
+</script>
+</body>
+</html>
